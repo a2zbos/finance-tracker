@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Paisa: personal finance tracker
 
-## Getting Started
+A mobile-first, offline-first personal finance tracker (INR). It's built to be used on a phone and a laptop at the same time.
 
-First, run the development server:
+- **Track** expenses, income and transfers. The add sheet starts on a number pad, so logging takes about three taps.
+- **Plan** monthly budgets per category (alerts at 80% and 100%), savings goals with projections, and subscriptions and bills that log themselves when due.
+- **Wealth** covers accounts (bank, cash, UPI wallet, credit card, loan), investments (MF/SIP, stocks, EPF/PPF, crypto…) and net worth over time.
+- **Feel**: dark-first design, smooth scrolling (Lenis on desktop, native momentum on touch), spring animations, swipe-to-delete with undo, ⌘K palette, installable PWA. Reduced-motion is respected.
+
+## Stack
+
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Motion · Lenis · vaul · cmdk · Recharts · Dexie (IndexedDB) · Supabase (Postgres, Auth, Realtime) · Vitest · Playwright
+
+## Architecture
+
+- **All reads come from IndexedDB**, so the UI is instant and works offline.
+- **Writes** go to IndexedDB plus an outbox. When Supabase is configured, the sync engine (`src/lib/sync/engine.ts`) pushes the outbox, pulls changes by `updated_at`, and listens on Supabase Realtime so the other device updates within about a second. Conflicts resolve as last-write-wins, which is safe for a single user.
+- **Money** is stored as integer paise and never as floats (`src/lib/money.ts`).
+- **Database schema**, row-level security, the derived balances view and the daily recurring-bill job live in `supabase/migrations/0001_init.sql`.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # unit tests
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no env vars set, the app runs in **local mode**. Data stays in the browser and starts with demo data, which you can clear from Settings.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Connecting Supabase (later)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a Supabase project and run `supabase/migrations/0001_init.sql`.
+2. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Add the same vars on Vercel and deploy.

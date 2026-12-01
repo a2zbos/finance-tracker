@@ -1,0 +1,58 @@
+import {
+  addMonths,
+  addWeeks,
+  addYears,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  isToday,
+  isYesterday,
+  parseISO,
+  startOfMonth,
+} from "date-fns";
+import type { RecurringRule } from "./db/types";
+
+export const ymd = (d: Date) => format(d, "yyyy-MM-dd");
+export const ym = (d: Date) => format(d, "yyyy-MM");
+
+export function monthRange(d = new Date()) {
+  return { start: startOfMonth(d), end: endOfMonth(d) };
+}
+
+export function inMonth(iso: string, d = new Date()) {
+  return iso.slice(0, 7) === ym(d);
+}
+
+export function dayLabel(iso: string) {
+  const d = parseISO(iso);
+  if (isToday(d)) return "Today";
+  if (isYesterday(d)) return "Yesterday";
+  return format(d, "EEE, d MMM");
+}
+
+export function daysLeftInMonth(d = new Date()) {
+  return differenceInCalendarDays(endOfMonth(d), d) + 1;
+}
+
+export function nextOccurrence(dateYmd: string, cadence: RecurringRule["cadence"]): string {
+  const d = parseISO(dateYmd);
+  const n = cadence === "weekly" ? addWeeks(d, 1) : cadence === "monthly" ? addMonths(d, 1) : addYears(d, 1);
+  return ymd(n);
+}
+
+export function relativeDue(dateYmd: string, today = new Date()) {
+  const diff = differenceInCalendarDays(parseISO(dateYmd), today);
+  if (diff < 0) return `${-diff}d overdue`;
+  if (diff === 0) return "Due today";
+  if (diff === 1) return "Tomorrow";
+  return `In ${diff} days`;
+}
+
+/** ISO timestamp for a yyyy-MM-dd at local noon (avoids TZ day-shift). */
+export function ymdToIso(dateYmd: string) {
+  const d = parseISO(dateYmd);
+  d.setHours(12, 0, 0, 0);
+  return d.toISOString();
+}
+
+export { format, parseISO };
