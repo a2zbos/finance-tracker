@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarClock, Flame, Plus, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarClock, ChevronRight, Flame, Inbox, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { addDays, format } from "date-fns";
@@ -22,6 +22,7 @@ import {
   spendByCategory,
 } from "@/lib/finance";
 import { useData } from "@/lib/hooks";
+import { needsReview } from "@/lib/review";
 import { formatINR } from "@/lib/money";
 import { ui } from "@/lib/ui-store";
 
@@ -53,6 +54,7 @@ export default function HomePage() {
       upcoming: rules.filter((r) => r.active && r.type === "expense" && r.next_due <= weekAhead).slice(0, 4),
       streak: loggingStreak(txns),
       recent: txns.slice(0, 6),
+      toReview: needsReview(txns, data.catById).length,
     };
   }, [data]);
 
@@ -74,6 +76,24 @@ export default function HomePage() {
           </span>
         )}
       </Item>
+
+      {v.toReview > 0 && (
+        <Item>
+          <Link
+            href="/review"
+            className="flex items-center gap-3 rounded-card bg-warn/10 px-4 py-3 ring-1 ring-warn/25 transition-colors hover:bg-warn/15"
+          >
+            <Inbox className="size-5 shrink-0 text-warn" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">
+                {v.toReview} auto-added {v.toReview === 1 ? "transaction needs" : "transactions need"} a quick check
+              </span>
+              <span className="block text-sm text-fg-muted">Pick the account or category the bank alert didn’t make clear.</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-fg-subtle" aria-hidden />
+          </Link>
+        </Item>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Hero: month spend */}

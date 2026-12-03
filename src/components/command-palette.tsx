@@ -112,6 +112,7 @@ export function CommandPalette() {
                   ["Goals", "/plan?tab=goals"],
                   ["Subscriptions & bills", "/plan?tab=bills"],
                   ["Wealth & net worth", "/wealth"],
+                  ["Review auto-added", "/review"],
                   ["Settings", "/settings"],
                 ].map(([l, h]) => (
                   <Command.Item key={h} className={itemCls} onSelect={() => go(h)}>

@@ -35,9 +35,16 @@ describe("buildFromAlert", () => {
 
   it("reuses the category you picked last time for the same payee", () => {
     const r = build("Sent Rs.300.00 From HDFC Bank A/C *1234 To RAMESH KIRANA On 15/12/26 Ref 633599990000", {
-      recent: [{ type: "expense", note: "Ramesh Kirana", category_id: cat("Groceries") }],
+      recent: [{ type: "expense", note: "Ramesh Kirana", category_id: cat("Groceries"), tags: [] }],
     });
     expect(r.draft.category_id).toBe(cat("Groceries"));
+  });
+
+  it("doesn't learn from its own unconfirmed guesses, only from confirmed ones", () => {
+    const sms = "Sent Rs.300.00 From HDFC Bank A/C *1234 To RAMESH KIRANA On 15/12/26 Ref 633599990001";
+    const guess = { type: "expense" as const, note: "Ramesh Kirana", category_id: cat("Shopping"), tags: ["auto", "sms"] };
+    expect(build(sms, { recent: [guess] }).draft.category_id).toBe(cat("Misc"));
+    expect(build(sms, { recent: [{ ...guess, tags: ["auto", "sms", "reviewed"] }] }).draft.category_id).toBe(cat("Shopping"));
   });
 
   it("falls back to the main bank account and flags it when no digits match", () => {

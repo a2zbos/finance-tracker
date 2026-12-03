@@ -1,4 +1,5 @@
 import type { Account, Category, Draft, Transaction } from "@/lib/db/types";
+import { trustworthy } from "@/lib/review";
 import { deterministicId } from "@/lib/utils";
 import { parseBankAlert, type ParsedAlert } from "./parse";
 
@@ -15,7 +16,7 @@ export type IngestContext = {
   accounts: Account[]; // live, not archived
   categories: Category[]; // live
   /** Recent transactions, newest first: used to reuse the category you picked last time. */
-  recent: Pick<Transaction, "type" | "note" | "category_id">[];
+  recent: Pick<Transaction, "type" | "note" | "category_id" | "tags">[];
   receivedAt: Date;
   /** Offset of the bank's clock from UTC, in minutes. Indian banks print IST: 330. */
   tzOffsetMinutes?: number;
@@ -88,7 +89,8 @@ export function guessCategory(
   const mine = categories.filter((c) => c.kind === type);
   if (counterparty) {
     const key = norm(counterparty);
-    const seen = recent.find((t) => t.type === type && t.category_id && norm(t.note) === key);
+    // Learn only from what a person chose: an unconfirmed guess shouldn't teach itself.
+    const seen = recent.find((t) => t.type === type && t.category_id && trustworthy(t) && norm(t.note) === key);
     if (seen && mine.some((c) => c.id === seen.category_id)) return seen.category_id;
     for (const [name, re] of KEYWORDS) {
       if (!re.test(counterparty)) continue;

@@ -179,3 +179,33 @@ test("paste bank SMS fills the add sheet", async ({ page, context }) => {
   await dialog.getByRole("button", { name: /Save ₹1,499/ }).click();
   await expect(page.getByText(/Logged ₹1,499 · Gym & Health/)).toBeVisible();
 });
+
+test("review queue: fix what the app wasn't sure about, and it learns the category", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Spent this month")).toBeVisible();
+  // No account has digits 9999, and the payee is unknown: both account and category are unsure.
+  const sms = (ref: string) => `Sent Rs.300.00 From Some Bank A/C *9999 To RAMESH KIRANA On ${smsDate()} Ref ${ref}`;
+  await page.goto(`/share?text=${encodeURIComponent(sms("633599990001"))}`);
+  await expect(page.getByText("Logged ₹300 · Ramesh Kirana → HDFC Savings (check account)")).toBeVisible();
+
+  await page.getByRole("link", { name: /1 auto-added transaction needs a quick check/ }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await expect(page.getByText("Which account?")).toBeVisible();
+  await expect(page.getByText("Which category?")).toBeVisible();
+  await snap(page, "review");
+  await page.getByLabel("Paid from").selectOption({ label: "Paytm Wallet" });
+  await page.getByLabel("Category").selectOption({ label: "Groceries" });
+  await page.getByRole("button", { name: "Looks right" }).click();
+  await expect(page.getByText("All caught up")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText("Spent this month")).toBeVisible();
+  await expect(page.getByText(/need(s)? a quick check/)).toBeHidden();
+
+  // Same payee again: the category is learned, so only the account is still a question.
+  await page.goto(`/share?text=${encodeURIComponent(sms("633599990002"))}`);
+  await expect(page.getByText(/Logged ₹300 · Ramesh Kirana/)).toBeVisible();
+  await page.goto("/review");
+  await expect(page.getByText("Which account?")).toBeVisible();
+  await expect(page.getByText("Which category?")).toBeHidden();
+});

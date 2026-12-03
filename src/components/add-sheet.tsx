@@ -9,6 +9,7 @@ import { IconTile } from "./icon";
 import { Button, Segmented, Sheet, inputCls } from "./ui";
 import { getCurrentUser, remove, restore, save } from "@/lib/db/repo";
 import { buildFromAlert } from "@/lib/ingest/build";
+import { reviewedTags } from "@/lib/review";
 import { paymentMethods, type Transaction } from "@/lib/db/types";
 import { useData, useOnOpen } from "@/lib/hooks";
 import { formatINR, formatPlain } from "@/lib/money";
@@ -195,7 +196,8 @@ export function AddSheet() {
               : occurred.toISOString(),
         note: note.trim(),
         payment_method: method,
-        tags: editing?.tags ?? pasted?.tags ?? [],
+        // You've looked at it, so it leaves the review queue.
+        tags: reviewedTags(editing?.tags ?? pasted?.tags ?? []),
         recurring_rule_id: editing?.recurring_rule_id ?? null,
       });
       await setMeta("last_account", account);

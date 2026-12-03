@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         sb.from("categories").select("*").eq("user_id", userId).is("deleted_at", null),
         sb
           .from("transactions")
-          .select("type, note, category_id")
+          .select("type, note, category_id, tags")
           .eq("user_id", userId)
           .is("deleted_at", null)
           .order("occurred_at", { ascending: false })
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       return {
         accounts: (accounts.data ?? []) as Account[],
         categories: (categories.data ?? []) as Category[],
-        recent: (recent.data ?? []) as Pick<Transaction, "type" | "note" | "category_id">[],
+        recent: (recent.data ?? []) as Pick<Transaction, "type" | "note" | "category_id" | "tags">[],
       };
     },
     async insertIfNew(row) {

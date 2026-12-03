@@ -1,6 +1,6 @@
 // Paisa service worker: offline app shell. Data itself lives in IndexedDB, so the UI works offline.
-const VERSION = "paisa-v2";
-const SHELL = ["/", "/activity", "/plan", "/wealth", "/settings", "/accounts", "/share", "/icon.svg"];
+const VERSION = "paisa-v3";
+const SHELL = ["/", "/activity", "/plan", "/wealth", "/settings", "/accounts", "/share", "/review", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
