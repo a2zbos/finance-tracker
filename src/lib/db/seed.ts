@@ -58,11 +58,11 @@ export function buildSeed(today = new Date()) {
   const cat = (name: string) => categories.find((c) => c.name === name)!.id;
 
   const accounts: Account[] = [
-    { ...base("acc:hdfc", at), name: "HDFC Savings", kind: "bank", opening_balance: rupees(42000), color: "#60a5fa", icon: "landmark", archived: false },
-    { ...base("acc:cash", at), name: "Cash", kind: "cash", opening_balance: rupees(1500), color: "#a3e635", icon: "wallet", archived: false },
-    { ...base("acc:paytm", at), name: "Paytm Wallet", kind: "upi_wallet", opening_balance: rupees(800), color: "#38bdf8", icon: "smartphone", archived: false },
-    { ...base("acc:cc", at), name: "Credit Card", kind: "credit_card", opening_balance: 0, color: "#fb7185", icon: "credit-card", archived: false },
-    { ...base("acc:loan", at), name: "Education Loan", kind: "loan", opening_balance: -rupees(240000), color: "#94a3b8", icon: "graduation-cap", archived: false },
+    { ...base("acc:hdfc", at), name: "HDFC Savings", kind: "bank", opening_balance: rupees(42000), color: "#60a5fa", icon: "landmark", archived: false, last4: [] },
+    { ...base("acc:cash", at), name: "Cash", kind: "cash", opening_balance: rupees(1500), color: "#a3e635", icon: "wallet", archived: false, last4: [] },
+    { ...base("acc:paytm", at), name: "Paytm Wallet", kind: "upi_wallet", opening_balance: rupees(800), color: "#38bdf8", icon: "smartphone", archived: false, last4: [] },
+    { ...base("acc:cc", at), name: "Credit Card", kind: "credit_card", opening_balance: 0, color: "#fb7185", icon: "credit-card", archived: false, last4: [] },
+    { ...base("acc:loan", at), name: "Education Loan", kind: "loan", opening_balance: -rupees(240000), color: "#94a3b8", icon: "graduation-cap", archived: false, last4: [] },
   ];
   const bank = accounts[0].id;
   const cash = accounts[1].id;
@@ -235,6 +235,7 @@ export async function startFresh({ synced = isSupabaseConfigured } = {}) {
         color: kind === "bank" ? "#60a5fa" : "#a3e635",
         icon: kind === "bank" ? "landmark" : "wallet",
         archived: false,
+        last4: [],
       });
     }
     await setMeta("demo", false);

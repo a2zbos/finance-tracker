@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { ICON_NAMES, IconTile } from "@/components/icon";
 import { SWATCHES } from "@/components/forms";
 import { SyncPill } from "@/components/shell";
+import { AutomationCard } from "@/components/automation";
 import { Button, Card, CardTitle, Field, PageHeader, Segmented, Sheet, inputCls } from "@/components/ui";
 import { db, getMeta, resetLocalData } from "@/lib/db/dexie";
 import { remove, save } from "@/lib/db/repo";
@@ -103,6 +104,8 @@ export default function SettingsPage() {
             </p>
           )}
         </Card>
+
+        <AutomationCard />
 
         <Card>
           <CardTitle

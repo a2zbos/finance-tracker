@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSeed } from "@/lib/db/seed";
 import {
   accountBalance,
+  accountSummary,
   budgetStatuses,
   dueOccurrences,
   goalProgress,
@@ -70,6 +71,26 @@ describe("balances", () => {
     const nw = netWorth(seed.accounts, [], []);
     expect(nw.liabilities).toBe(24000000);
     expect(nw.net).toBe(nw.assets - nw.liabilities);
+  });
+});
+
+describe("account summary", () => {
+  it("counts this month's money in and out, transfers included, and tracks month-end balances", () => {
+    const acc = { ...seed.accounts[0], id: "a", opening_balance: 10000 };
+    const lastMonth = new Date(2026, 10, 20, 12).toISOString();
+    const txns = [
+      txn({ type: "income", amount: 5000, occurred_at: lastMonth }),
+      txn({ type: "expense", amount: 2000 }),
+      txn({ type: "transfer", amount: 300, account_id: "b", to_account_id: "a" }),
+      txn({ type: "expense", amount: 999, account_id: "other" }),
+    ];
+    const s = accountSummary(acc, txns, 3, today);
+    expect(s.balance).toBe(10000 + 5000 - 2000 + 300);
+    expect(s.monthIn).toBe(300);
+    expect(s.monthOut).toBe(2000);
+    expect(s.txns).toHaveLength(3);
+    expect(s.series.map((p) => p.value)).toEqual([10000, 15000, 13300]);
+    expect(s.series.map((p) => p.label)).toEqual(["Oct", "Nov", "Dec"]);
   });
 });
 

@@ -1,13 +1,14 @@
 "use client";
 
-import { Delete } from "lucide-react";
+import { ClipboardPaste, Delete } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { format, parseISO, subDays } from "date-fns";
 import { IconTile } from "./icon";
 import { Button, Segmented, Sheet, inputCls } from "./ui";
-import { remove, restore, save } from "@/lib/db/repo";
+import { getCurrentUser, remove, restore, save } from "@/lib/db/repo";
+import { buildFromAlert } from "@/lib/ingest/build";
 import { paymentMethods, type Transaction } from "@/lib/db/types";
 import { useData, useOnOpen } from "@/lib/hooks";
 import { formatINR, formatPlain } from "@/lib/money";
@@ -42,6 +43,7 @@ export function AddSheet() {
   const open = useUI((s) => s.addOpen);
   const editing = useUI((s) => s.editing);
   const initialType = useUI((s) => s.addType);
+  const presetAccount = useUI((s) => s.addAccountId);
   const data = useData();
 
   const [type, setType] = useState<Transaction["type"]>("expense");
@@ -53,10 +55,13 @@ export function AddSheet() {
   const [date, setDate] = useState(""); // set when the sheet opens (keeps prerender pure)
   const [method, setMethod] = useState<Transaction["payment_method"]>("upi");
   const [error, setError] = useState<string | null>(null);
+  // Filled from a pasted bank SMS: keeps its dedupe id, tags and exact time.
+  const [pasted, setPasted] = useState<{ id: string; tags: string[]; occurred_at: string } | null>(null);
 
   // Reset whenever the sheet opens (render-phase, no cascading effect)
   useOnOpen(open, () => {
     setError(null);
+    setPasted(null);
     if (editing) {
       setType(editing.type);
       setRaw(String(editing.amount / 100));
@@ -81,13 +86,13 @@ export function AddSheet() {
     let live = true;
     Promise.all([getMeta<string>("last_account"), getMeta<Transaction["payment_method"]>("last_method")]).then(([id, m]) => {
       if (!live) return;
-      setAccountId(id ?? null);
+      setAccountId(presetAccount ?? id ?? null);
       setMethod(m ?? "upi");
     });
     return () => {
       live = false;
     };
-  }, [open, editing]);
+  }, [open, editing, presetAccount]);
 
   const accounts = data?.accounts ?? [];
   const account = accountId && data?.accById.get(accountId) ? accountId : accounts[0]?.id ?? null;
@@ -136,6 +141,38 @@ export function AddSheet() {
 
   const amount = toPaise(raw);
 
+  async function pasteAlert() {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return setError("Allow clipboard access, or share the SMS to Paisa instead");
+    }
+    if (!data) return;
+    const r = buildFromAlert(text, {
+      userId: getCurrentUser(),
+      accounts: data.accounts,
+      categories: data.categories,
+      recent: data.transactions,
+      receivedAt: new Date(),
+      source: "paste",
+    });
+    if (!r.ok) return setError(`Couldn't read that message: ${r.reason}`);
+    const d = r.draft;
+    haptic(12);
+    setError(null);
+    setType(d.type);
+    setRaw(String(d.amount / 100));
+    setCategoryId(d.category_id);
+    setAccountId(d.account_id);
+    setToAccountId(d.to_account_id);
+    setNote(d.note);
+    setMethod(d.payment_method);
+    setDate(format(parseISO(d.occurred_at), "yyyy-MM-dd"));
+    setPasted({ id: r.id, tags: d.tags, occurred_at: d.occurred_at });
+    if (!r.matched) toast("No account matched the digits in that SMS. Check “Paid from”.");
+  }
+
   async function onSave() {
     if (!amount) return setError("Enter an amount");
     if (!account) return setError("Add an account first");
@@ -144,16 +181,21 @@ export function AddSheet() {
     const occurred = new Date(`${date}T${format(new Date(), "HH:mm:ss")}`);
     try {
       const saved = await save("transactions", {
-        id: editing?.id,
+        id: editing?.id ?? pasted?.id,
         type,
         amount,
         account_id: account,
         to_account_id: type === "transfer" ? toAccountId : null,
         category_id: type === "transfer" ? null : categoryId,
-        occurred_at: editing && date === format(new Date(editing.occurred_at), "yyyy-MM-dd") ? editing.occurred_at : occurred.toISOString(),
+        occurred_at:
+          editing && date === format(new Date(editing.occurred_at), "yyyy-MM-dd")
+            ? editing.occurred_at
+            : pasted && date === format(new Date(pasted.occurred_at), "yyyy-MM-dd")
+              ? pasted.occurred_at
+              : occurred.toISOString(),
         note: note.trim(),
         payment_method: method,
-        tags: editing?.tags ?? [],
+        tags: editing?.tags ?? pasted?.tags ?? [],
         recurring_rule_id: editing?.recurring_rule_id ?? null,
       });
       await setMeta("last_account", account);
@@ -180,6 +222,15 @@ export function AddSheet() {
   return (
     <Sheet open={open} onOpenChange={(o) => (o ? null : ui.closeAdd())} title={editing ? "Edit transaction" : "Add transaction"}>
       <div className="space-y-4">
+        {!editing && (
+          <button
+            type="button"
+            onClick={pasteAlert}
+            className="-mt-2 inline-flex cursor-pointer items-center gap-1.5 text-sm text-fg-muted hover:text-fg"
+          >
+            <ClipboardPaste className="size-4" aria-hidden /> Paste bank SMS
+          </button>
+        )}
         <Segmented
           id="add-type"
           value={type}

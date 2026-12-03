@@ -27,6 +27,29 @@ export function accountBalance(a: Account, txns: Transaction[]): Paise {
   return txns.reduce((bal, t) => bal + effectOn(a.id, t), a.opening_balance);
 }
 
+/**
+ * One account's picture: balance, money in/out this month (transfers included, since they
+ * move this account's money), and its balance at the end of each of the last `months` months.
+ */
+export function accountSummary(a: Account, txns: Transaction[], months = 6, today = new Date()) {
+  const mine = txns.filter((t) => t.account_id === a.id || t.to_account_id === a.id);
+  let monthIn = 0;
+  let monthOut = 0;
+  for (const t of mine) {
+    if (!inMonth(t.occurred_at, today)) continue;
+    const e = effectOn(a.id, t);
+    if (e > 0) monthIn += e;
+    else monthOut -= e;
+  }
+  const series = Array.from({ length: months }, (_, i) => {
+    const m = subMonths(today, months - 1 - i);
+    const end = i === months - 1 ? today : new Date(m.getFullYear(), m.getMonth() + 1, 0, 23, 59, 59, 999);
+    const endIso = end.toISOString();
+    return { label: format(m, "MMM"), value: accountBalance(a, mine.filter((t) => t.occurred_at <= endIso)) };
+  });
+  return { balance: accountBalance(a, mine), monthIn, monthOut, series, txns: mine };
+}
+
 export function balances(accounts: Account[], txns: Transaction[]) {
   return new Map(accounts.map((a) => [a.id, accountBalance(a, txns)]));
 }

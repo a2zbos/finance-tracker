@@ -20,6 +20,8 @@ export const account = baseRow.extend({
   color: z.string(),
   icon: z.string(),
   archived: z.boolean(),
+  /** Last digits of the account / card numbers, to match bank SMS and email alerts ("XX1234"). */
+  last4: z.array(z.string().regex(/^\d{3,6}$/, "Use the last 3–6 digits")).max(6).default([]),
 });
 export type Account = z.infer<typeof account>;
 

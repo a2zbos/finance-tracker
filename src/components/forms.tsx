@@ -413,7 +413,9 @@ export function AccountSheet({ open, onOpenChange, account }: { open: boolean; o
   const [kind, setKind] = useState<Account["kind"]>("bank");
   const [opening, setOpening] = useState("");
   const [color, setColor] = useState(SWATCHES[3]);
+  const [digits, setDigits] = useState("");
   useOnOpen(open, () => {
+    setDigits(account?.last4.join(", ") ?? "");
     setName(account?.name ?? "");
     setKind(account?.kind ?? "bank");
     setOpening(account ? String(Math.abs(account.opening_balance) / 100) : "");
@@ -435,6 +437,7 @@ export function AccountSheet({ open, onOpenChange, account }: { open: boolean; o
           color,
           icon: KIND_ICON[kind],
           archived: false,
+          last4: [...new Set(digits.split(/[\s,]+/).filter(Boolean))],
         });
         toast.success("Account saved");
       }}
@@ -453,6 +456,16 @@ export function AccountSheet({ open, onOpenChange, account }: { open: boolean; o
         </select>
       </Field>
       <AmountInput label={owes ? "Amount owed at start" : "Starting balance"} value={opening} onChange={setOpening} />
+      <Field label="Last digits of account / card numbers" hint="Bank SMS and emails mention these (XX1234). Separate several with commas.">
+        <input
+          className={cn(inputCls, "num")}
+          inputMode="numeric"
+          value={digits}
+          onChange={(e) => setDigits(e.target.value.replace(/[^\d,\s]/g, ""))}
+          placeholder="1234"
+          aria-label="Last digits of account or card numbers"
+        />
+      </Field>
       <div className="flex flex-wrap gap-2">
         {SWATCHES.map((c) => (
           <button

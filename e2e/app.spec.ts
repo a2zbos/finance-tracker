@@ -103,3 +103,79 @@ test("light theme and reduced motion", async ({ page }) => {
   await page.waitForTimeout(400);
   await snap(page, "home-light");
 });
+
+/** Today as the dd/mm/yy banks print. */
+function smsDate() {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getFullYear()).slice(2)}`;
+}
+
+async function openHdfcAccount(page: Page) {
+  await page.goto("/wealth");
+  await page.getByRole("link", { name: /HDFC Savings/ }).click();
+  await expect(page).toHaveURL(/\/accounts\?id=/);
+  await expect(page.getByRole("heading", { name: "HDFC Savings" })).toBeVisible();
+}
+
+test("each account has its own page, and its last digits can be set", async ({ page }) => {
+  await openHdfcAccount(page);
+  await expect(page.getByText("Balance", { exact: true })).toBeVisible();
+  await expect(page.getByText("In this month")).toBeVisible();
+  await expect(page.getByText("Let bank alerts land here")).toBeVisible();
+  await page.waitForTimeout(800);
+  await snap(page, "account");
+
+  await page.getByRole("button", { name: "Add digits" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit account" });
+  await dialog.getByRole("textbox", { name: "Last digits of account or card numbers" }).fill("1234");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("••1234")).toBeVisible();
+  await expect(page.getByText("Let bank alerts land here")).toBeHidden();
+});
+
+test("a shared bank SMS is logged to the matching account, once", async ({ page }) => {
+  await openHdfcAccount(page);
+  await page.getByRole("button", { name: "Add digits" }).click();
+  await page.getByRole("textbox", { name: "Last digits of account or card numbers" }).fill("1234");
+  await page.getByRole("dialog", { name: "Edit account" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("••1234")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Edit account" })).toBeHidden();
+  const accountUrl = page.url();
+  const swiggy = page.getByRole("button", { name: /^Swiggy/ }); // not the "Delete Swiggy" swipe buttons
+  while (await page.getByRole("button", { name: "Show more" }).isVisible()) await page.getByRole("button", { name: "Show more" }).click();
+  const before = await swiggy.count();
+
+  const sms = `Sent Rs.250.00 From HDFC Bank A/C *1234 To SWIGGY On ${smsDate()} Ref 633512345678 Not You? Call 18002586161`;
+  await page.goto(`/share?text=${encodeURIComponent(sms)}`);
+  await expect(page.getByText("Logged ₹250 · Swiggy → HDFC Savings")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto(`/share?text=${encodeURIComponent(sms)}`);
+  await expect(page.getByText("Already logged: ₹250 · Swiggy")).toBeVisible();
+
+  await page.goto(accountUrl);
+  await expect(page.getByText("••1234")).toBeVisible();
+  while (await page.getByRole("button", { name: "Show more" }).isVisible()) await page.getByRole("button", { name: "Show more" }).click();
+  await expect(swiggy).toHaveCount(before + 1);
+});
+
+test("a shared OTP is not logged", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Spent this month")).toBeVisible();
+  await page.goto(`/share?text=${encodeURIComponent("482913 is your OTP for txn of Rs 2,000.00. Do not share.")}`);
+  await expect(page.getByText("Couldn't log that: OTP message.")).toBeVisible();
+});
+
+test("paste bank SMS fills the add sheet", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await expect(page.getByText("Spent this month")).toBeVisible();
+  await page.evaluate((t) => navigator.clipboard.writeText(t), `ICICI Bank Acct XX567 debited for Rs 1,499.00 on ${smsDate()}; CULT FIT credited. UPI:633711112222.`);
+  await openAdd(page);
+  const dialog = page.getByRole("dialog", { name: "Add transaction" });
+  await dialog.getByRole("button", { name: "Paste bank SMS" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Note" })).toHaveValue("Cult Fit");
+  await expect(dialog.getByRole("button", { name: "Gym & Health" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: /Save ₹1,499/ }).click();
+  await expect(page.getByText(/Logged ₹1,499 · Gym & Health/)).toBeVisible();
+});

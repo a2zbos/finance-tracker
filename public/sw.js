@@ -1,6 +1,6 @@
 // Paisa service worker: offline app shell. Data itself lives in IndexedDB, so the UI works offline.
-const VERSION = "paisa-v1";
-const SHELL = ["/", "/activity", "/plan", "/wealth", "/settings", "/icon.svg"];
+const VERSION = "paisa-v2";
+const SHELL = ["/", "/activity", "/plan", "/wealth", "/settings", "/accounts", "/share", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,6 +16,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return; // never touch Supabase calls
+  if (url.pathname.startsWith("/api/")) return;
 
   // Hashed build assets: cache-first (immutable).
   if (url.pathname.startsWith("/_next/static/")) {
@@ -39,6 +40,15 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("/") : Response.error()))),
+      .catch(() =>
+        caches.match(req).then(
+          (hit) =>
+            hit ||
+            // Offline: /accounts?id=… and /share?text=… are one static page each; any cached copy will do.
+            (req.mode === "navigate"
+              ? caches.match(req, { ignoreSearch: true }).then((page) => page || caches.match("/"))
+              : Response.error()),
+        ),
+      ),
   );
 });

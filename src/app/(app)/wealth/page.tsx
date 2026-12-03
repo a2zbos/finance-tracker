@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ChevronRight, Plus, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TrendArea } from "@/components/charts";
 import { AccountSheet, HOLDING_LABEL, HoldingSheet, KIND_LABEL } from "@/components/forms";
@@ -117,8 +118,8 @@ export default function WealthPage() {
                   const b = v.bal.get(a.id) ?? 0;
                   return (
                     <li key={a.id}>
-                      <button
-                        onClick={() => { setAcc(a); setAccOpen(true); }}
+                      <Link
+                        href={`/accounts?id=${a.id}`}
                         className="flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left hover:bg-card-hover sm:px-5"
                       >
                         <IconTile name={a.icon} color={a.color} />
@@ -127,7 +128,8 @@ export default function WealthPage() {
                           <span className="block text-xs text-fg-muted">{KIND_LABEL[a.kind]}</span>
                         </span>
                         <Money value={b} sign="auto" className={cn("font-medium", b < 0 && "text-expense")} />
-                      </button>
+                        <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+                      </Link>
                     </li>
                   );
                 })}

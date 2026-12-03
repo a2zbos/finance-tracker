@@ -15,5 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
     ],
     shortcuts: [{ name: "Add expense", url: "/?add=expense" }],
+    // Android: long-press a bank SMS → Share → Paisa logs it. iOS Shortcuts can open /share?text=… too.
+    share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
   };
 }

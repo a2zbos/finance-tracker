@@ -42,6 +42,15 @@ This is the core idea, and it spans several files:
 
 **Adding or changing a table means touching every layer**: the zod schema and its position in `schemas`, the Dexie stores (bump `this.version(n)`; don't edit version 1 in place), `AppData`/`useData`, and a new SQL migration that adds the table, RLS policy and realtime publication.
 
+## Bank alert ingestion (SMS / email → transaction)
+
+`src/lib/ingest/`: `parse.ts` (pure regex parser for Indian bank/card/UPI alerts) → `build.ts` (matches the account by `accounts.last4`, guesses the category, IST times, deterministic dedupe id) → one of three entry points:
+
+- `local.ts` `ingestLocally()`: browser, writes via `repo.save`. Used by the PWA share target (`/share?text=…`, declared in `manifest.ts`) and the add sheet's "Paste bank SMS".
+- `server.ts` `handleIngest()`: `POST /api/ingest` (`src/app/api/ingest/route.ts`), authenticated by `ingest_tokens` (only SHA-256 hashes stored), writing with the server-only `supabaseAdmin()` (`SUPABASE_SECRET_KEY`). Storage is injected, so tests use a fake store.
+
+When an alert format isn't recognised, add it to `tests/ingest-parse.test.ts` first. Setup for phones and Gmail is in `docs/automation.md`.
+
 ## Domain conventions
 
 - **Money is integer paise** (`Paise` in `src/lib/money.ts`). Never store floats. Use `rupees()`, `parseRupees()`, and `formatINR` / `formatCompactINR` / `formatPlain`.
@@ -52,6 +61,7 @@ This is the core idea, and it spans several files:
 ## UI structure
 
 - `src/app/(app)/` holds the tabbed app: home, activity, plan, wealth and settings, all wrapped in `Providers` and `AppShell`. `src/app/login` sits outside that group.
+- Per-item pages use a query param on a static route (`/accounts?id=…`), not `[id]` segments, so the service worker can serve them offline (`ignoreSearch` fallback in `public/sw.js`). Read params with `useSearchParams` inside `<Suspense>`.
 - Global overlays (the `AddSheet` add/edit transaction sheet, a vaul drawer; the `CommandPalette` ⌘K, cmdk) are opened through the small external store in `src/lib/ui-store.ts` (`ui.openAdd`, `ui.openEdit`, `ui.setPalette`). They render client-only.
 - Theme is dark-first. An inline script in `src/app/layout.tsx` sets it before paint, and `useTheme` / `setTheme` mirror it. Lenis runs only on fine pointers without reduced motion. `MotionConfig reducedMotion="user"` is global.
 - PWA: `src/app/manifest.ts`, and `public/sw.js`, which is registered in production only.
