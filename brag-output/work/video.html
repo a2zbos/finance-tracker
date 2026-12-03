@@ -1,0 +1,244 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Geist"; src: url("fonts/b.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "GeistMono"; src: url("fonts/a.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0f17; }
+body { font-family: "Geist", system-ui, sans-serif; color: #f1f5f9; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; overflow: hidden; }
+.abs { position: absolute; }
+#glow { left: 0; top: 0; width: 1920px; height: 1080px;
+  background: radial-gradient(700px 520px at var(--gx, 1300px) 560px, rgba(198,244,50,0.075), transparent 70%); }
+
+/* phones */
+.phone { width: 454px; height: 900px; border-radius: 60px; background: #05070b; padding: 12px;
+  box-shadow: 0 0 0 2px #262d3b, 0 40px 120px rgba(0,0,0,0.55); will-change: transform; }
+.screen { position: relative; width: 430px; height: 876px; border-radius: 48px; overflow: hidden; background: #0b0f17; }
+.screen img { position: absolute; left: 0; top: 0; width: 430px; display: block; }
+.ripple { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+  background: rgba(198,244,50,0.35); border: 3px solid rgba(198,244,50,0.9); opacity: 0; }
+#toastRing { position: absolute; border: 3px solid #c6f432; border-radius: 26px; opacity: 0; }
+
+/* type */
+.cap { font-weight: 650; letter-spacing: -0.035em; line-height: 1.02; }
+.sub { font-size: 34px; color: #94a3b8; font-weight: 450; letter-spacing: -0.01em; line-height: 1.3; }
+.lime { color: #c6f432; }
+.tile { display: inline-grid; place-items: center; background: #c6f432; color: #0b0f17; font-weight: 800; }
+
+/* sms */
+#sms { z-index: 5; left: 960px; top: 600px; width: 780px; margin-left: -390px; margin-top: -120px; border-radius: 34px;
+  background: #1a2131; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.09), 0 30px 90px rgba(0,0,0,0.5); padding: 30px 34px; }
+#sms .hd { display: flex; align-items: center; gap: 14px; font-size: 24px; color: #94a3b8; }
+#sms .ic { width: 44px; height: 44px; border-radius: 50%; background: #60a5fa; display: grid; place-items: center; }
+#sms .who { color: #f1f5f9; font-weight: 600; }
+#sms .body { font-family: "GeistMono", monospace; margin-top: 16px; font-size: 31px; line-height: 1.38; color: #e2e8f0; }
+
+#outro { z-index: 6; left: 0; top: 0; width: 1920px; height: 1080px; background: #c6f432; color: #0b0f17; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow" class="abs"></div>
+
+  <!-- Scene 1: hook -->
+  <div id="hookCap" class="abs cap" style="left:0;width:1920px;top:250px;text-align:center;font-size:84px">Your bank texts you <span class="lime">every rupee.</span></div>
+  <div id="sms" class="abs">
+    <div class="hd">
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b0f17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <span class="who">Bank alert</span><span>· now</span>
+    </div>
+    <div class="body">Sent Rs.349.00 From A/C *1234 To SWIGGY On 03/12/26 Ref 633512345678</div>
+  </div>
+
+  <!-- Left column text -->
+  <div id="brand" class="abs" style="left:150px;top:390px;display:flex;align-items:center;gap:26px">
+    <div class="tile" style="width:112px;height:112px;border-radius:30px;font-size:66px">₹</div>
+    <div class="cap" style="font-size:120px">Paisa</div>
+  </div>
+  <div id="brandSub" class="abs cap" style="left:150px;top:548px;font-size:64px;color:#94a3b8">logs it for you.</div>
+
+  <div id="cap3" class="abs cap" style="left:150px;top:400px;width:760px;font-size:84px">Or log it by hand, <span class="lime">in seconds.</span></div>
+
+  <div id="cap4" class="abs cap" style="left:150px;top:380px;width:760px;font-size:96px">Every rupee, <span class="lime">sorted.</span></div>
+  <div id="sub4" class="abs sub" style="left:150px;top:600px;width:640px">Spending, budgets, net worth and bills on one screen.</div>
+
+  <div id="cap5" class="abs cap" style="left:120px;top:320px;width:640px;font-size:76px">Plan goals.<br>Watch net worth <span class="lime">grow.</span></div>
+  <div id="sub5" class="abs sub" style="left:120px;top:630px;width:600px">Works offline.<br>Phone and laptop stay in sync.</div>
+
+  <!-- Phone 1 -->
+  <div id="phone1" class="abs phone" style="left:0;top:90px">
+    <div class="screen" id="scr1">
+      <img id="i_sms" src="shots/sms-logged.png">
+      <img id="i_full" src="shots/home-full.png">
+      <img id="i_head" src="shots/home.png" style="clip-path: inset(0 0 93.2% 0)">
+      <img id="i_nav" src="shots/home.png" style="clip-path: inset(91.4% 0 0 0)">
+      <img id="i_saved" src="shots/add-saved.png">
+      <img id="i_add0" src="shots/add-0.png">
+      <img id="i_add1" src="shots/add-1.png">
+      <img id="i_add2" src="shots/add-2.png">
+      <img id="i_add3" src="shots/add-3.png">
+      <img id="i_add4" src="shots/add-4.png">
+      <img id="i_goals" src="shots/goals.png">
+      <div id="toastRing"></div>
+      <div class="ripple" id="rp"></div>
+    </div>
+  </div>
+  <!-- Phone 2 -->
+  <div id="phone2" class="abs phone" style="left:0;top:90px">
+    <div class="screen"><img src="shots/wealth.png"></div>
+  </div>
+
+  <!-- Outro -->
+  <div id="outro" class="abs">
+    <div id="oLogo" class="abs" style="left:0;width:1920px;top:330px;display:flex;justify-content:center;align-items:center;gap:36px">
+      <div class="tile" style="width:170px;height:170px;border-radius:46px;font-size:100px;background:#0b0f17;color:#c6f432">₹</div>
+      <div class="cap" style="font-size:190px">Paisa</div>
+    </div>
+    <div id="oTag" class="abs cap" style="left:0;width:1920px;top:590px;text-align:center;font-size:64px">Track every rupee. Offline-first.</div>
+    <div id="oSmall" class="abs" style="left:0;width:1920px;top:700px;text-align:center;font-size:32px;font-weight:500;opacity:.7">Installable web app · Built for ₹</div>
+  </div>
+</div>
+
+<script>
+const S = 430 / 1236;               // shot px -> screen px
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);                 // ease out
+const eio = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = (x) => { const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const set = (id, o, tf = "") => { const e = $(id); e.style.opacity = o; e.style.transform = tf; if (e.dataset.d === undefined) e.dataset.d = e.style.display; e.style.display = o <= 0.001 ? "none" : e.dataset.d; };
+
+// text that enters (rise + fade) at a, leaves at b
+function textIO(id, t, a, b, dy = 40) {
+  const i = eo(seg(t, a, a + 0.35)), o = seg(t, b - 0.18, b);
+  set(id, i * (1 - o), `translateY(${(1 - i) * dy - o * 20}px)`);
+}
+
+const taps = [ // time, image after, x, y (shot px), image tapped on
+  [5.75, "i_add1", 618, 1995],
+  [6.25, "i_add2", 618, 2175],
+  [6.75, "i_add3", 618, 2435],
+  [7.25, "i_add4", 932, 1028],
+  [7.5,  "i_add4", 837, 1320],
+];
+const addImgs = ["i_add0", "i_add1", "i_add2", "i_add3", "i_add4"];
+const PX = 1300, PY = 90;            // phone default left-center x, top y
+
+function render(t) {
+  // ---- Scene 1: hook ----
+  textIO("hookCap", t, 0.1, 2.75);
+  {
+    const pop = back(seg(t, 0.5, 0.9));
+    const fly = eio(seg(t, 2.5, 3.0));
+    // target: the toast in the phone screen
+    const tx = PX + 0, ty = PY + 12 + 157 * S;   // toast center in stage coords
+    const x = lerp(960, tx, fly), y = lerp(600, ty, fly);
+    const sc = lerp(0.85 + 0.15 * pop, 0.52, fly);
+    const op = clamp(seg(t, 0.5, 0.65)) * (1 - seg(t, 2.92, 3.08));
+    set("sms", op, `translate(${x - 960}px, ${y - 600}px) scale(${sc})`);
+  }
+
+  // ---- Phone 1 position ----
+  {
+    const enter = eo(seg(t, 2.5, 3.05));
+    const toLeft = eio(seg(t, 13.0, 13.55));
+    const cx = lerp(PX, 1060, toLeft);
+    const y = (1 - enter) * 1000;
+    const out = eio(seg(t, 16.9, 17.3));
+    $("phone1").style.left = (cx - 227) + "px";
+    set("phone1", t < 2.5 ? 0 : 1, `translateY(${y - out * 40}px)`);
+    $("glow").style.setProperty("--gx", lerp(PX, 1300, toLeft) + "px");
+    $("glow").style.opacity = seg(t, 2.5, 3.2);
+  }
+  // phone 2
+  {
+    const e = eo(seg(t, 13.5, 14.1));
+    $("phone2").style.left = (1560 - 227) + "px";
+    set("phone2", t >= 13.5 && t < 17.4 ? 1 : 0, `translateX(${(1 - e) * 700}px) rotate(${(1 - e) * 6}deg)`);
+  }
+
+  // ---- Screen layers ----
+  const all = ["i_sms", "i_full", "i_head", "i_nav", "i_saved", "i_goals", ...addImgs];
+  for (const id of all) set(id, 0);
+  // reveal: sms-logged toast
+  if (t < 9.2) set("i_sms", 1);
+  // add sheet slides up 5.0-5.4, then swaps per tap, slides down at 8.0
+  if (t >= 5.0 && t < 8.4) {
+    let cur = "i_add0";
+    for (const [tt, img] of taps) if (t >= tt + 0.04) cur = img;
+    const up = eo(seg(t, 5.0, 5.4)), down = eio(seg(t, 8.0, 8.35));
+    set(cur, 1, `translateY(${((1 - up) + down) * 876}px)`);
+    $(cur).style.clipPath = (up < 1 || down > 0) ? "inset(7.6% 0 0 0)" : "none";
+  }
+  if (t >= 7.98 && t < 9.4) set("i_saved", 1);
+  // dashboard scroll 9-13
+  if (t >= 9.0 && t < 13.6) {
+    const f = eo(seg(t, 9.0, 9.3));
+    const sc = eio(seg(t, 10.0, 12.7)) * 3500 * S;
+    set("i_full", f, `translateY(${-sc}px)`);
+    set("i_head", f); set("i_nav", f);
+    if (t < 9.3) set("i_saved", 1 - f);
+  }
+  // goals pushes in 13.0-13.45
+  if (t >= 13.0) {
+    const p = eio(seg(t, 13.0, 13.45));
+    set("i_goals", 1, `translateX(${(1 - p) * 430}px)`);
+    if (t < 13.45) { set("i_full", 1, `translateX(${-p * 140}px) translateY(${-3500 * S}px)`); set("i_head", 1, `translateX(${-p * 140}px)`); set("i_nav", 1, `translateX(${-p * 140}px)`); }
+  }
+
+  // toast highlight ring (reveal)
+  {
+    const r = $("toastRing");
+    r.style.left = (50 * S - 6) + "px"; r.style.top = (50 * S - 6) + "px";
+    r.style.width = (1136 * S + 12) + "px"; r.style.height = (215 * S + 12) + "px";
+    const i = eo(seg(t, 3.5, 3.8)), o = seg(t, 4.7, 4.95);
+    r.style.opacity = i * (1 - o);
+    r.style.transform = `scale(${1.08 - 0.08 * i})`;
+  }
+  // tap ripple
+  {
+    let rp = null;
+    for (const tap of taps) if (t >= tap[0] - 0.02 && t < tap[0] + 0.4) rp = tap;
+    const e = $("rp");
+    if (rp) {
+      const p = seg(t, rp[0] - 0.02, rp[0] + 0.4);
+      e.style.left = rp[2] * S + "px"; e.style.top = rp[3] * S + "px";
+      e.style.opacity = (1 - p) * 0.9; e.style.transform = `scale(${0.4 + p * 0.9})`;
+    } else e.style.opacity = 0;
+  }
+
+  // ---- Left text ----
+  {
+    const i = back(seg(t, 3.0, 3.4));
+    const o = seg(t, 4.82, 5.0);
+    set("brand", clamp(seg(t, 3.0, 3.2)) * (1 - o), `translateX(${(1 - i) * -60}px) translateY(${-o * 20}px)`);
+  }
+  textIO("brandSub", t, 3.3, 5.0);
+  textIO("cap3", t, 5.1, 8.95);
+  textIO("cap4", t, 9.1, 12.95);
+  textIO("sub4", t, 9.5, 12.95, 24);
+  textIO("cap5", t, 13.2, 16.95);
+  textIO("sub5", t, 14.0, 16.95, 24);
+
+  // ---- Outro ----
+  {
+    const w = eio(seg(t, 17.0, 17.4));
+    set("outro", t >= 17.0 ? 1 : 0, `translateY(${(1 - w) * 1080}px)`);
+    const l = back(seg(t, 17.35, 17.75));
+    set("oLogo", seg(t, 17.35, 17.5), `scale(${0.8 + 0.2 * l})`);
+    textIO("oTag", t, 17.6, 99, 30);
+    textIO("oSmall", t, 17.85, 99, 20);
+  }
+}
+window.render = render;
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((im) => im.complete ? 1 : new Promise((r) => (im.onload = im.onerror = r)))]);
+const q = new URLSearchParams(location.search).get("t");
+render(q ? +q : 0);
+</script>
+</body>
+</html>

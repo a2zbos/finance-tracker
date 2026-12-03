@@ -1,0 +1,8 @@
+# Regenerable render intermediates (node work/render.mjs, node work/music.mjs)
+work/frames/
+work/frames-v/
+work/stills/
+work/stills-v/
+work/vo/*-44k.wav
+work/*.wav
+work/*.png
