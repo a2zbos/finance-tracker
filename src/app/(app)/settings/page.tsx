@@ -150,7 +150,9 @@ export default function SettingsPage() {
             <p className="mt-1 text-sm text-fg-muted">
               {demo
                 ? "Clear the sample transactions and start tracking your own. Categories stay."
-                : "Wipe every transaction, budget, goal and account on this device."}
+                : isSupabaseConfigured
+                  ? "Wipe every transaction, budget, goal and account on all your synced devices. Categories stay."
+                  : "Wipe every transaction, budget, goal and account on this device."}
             </p>
             {confirmReset ? (
               <div className="mt-3 flex gap-2">

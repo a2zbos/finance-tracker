@@ -47,6 +47,7 @@ function rule(p: Partial<RecurringRule>): RecurringRule {
     account_id: "a",
     cadence: "monthly",
     next_due: "2026-10-08",
+    anchor_day: null,
     active: true,
     is_subscription: true,
     auto_log: true,
@@ -107,6 +108,21 @@ describe("recurring", () => {
     const b = dueOccurrences(rule({}), today).occurrences.map((o) => o.id);
     expect(a).toEqual(b);
     expect(new Set(a).size).toBe(3);
+  });
+  it("keeps month-end bills on their day instead of drifting to the 28th", () => {
+    const r = rule({ next_due: "2027-01-31", anchor_day: 31 });
+    const { txns, nextDue } = materialize(r, new Date(2027, 3, 29, 12));
+    expect(txns.map((t) => t.occurred_at.slice(0, 10))).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
+    expect(nextDue).toBe("2027-04-30");
+  });
+  it("falls back to next_due's day for rules without an anchor", () => {
+    expect(materialize(rule({ next_due: "2027-01-15" }), new Date(2027, 1, 20, 12)).nextDue).toBe("2027-03-15");
+  });
+  it("keeps a 29 Feb yearly bill on the 29th in leap years", () => {
+    const r = rule({ cadence: "yearly", next_due: "2028-02-29", anchor_day: 29 });
+    expect(materialize(r, new Date(2032, 2, 1, 12)).txns.map((t) => t.occurred_at.slice(0, 10))).toEqual([
+      "2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29",
+    ]);
   });
   it("skips paused and manual rules", () => {
     expect(materialize(rule({ active: false }), today).txns).toHaveLength(0);

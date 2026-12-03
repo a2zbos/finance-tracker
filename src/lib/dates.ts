@@ -5,6 +5,7 @@ import {
   differenceInCalendarDays,
   endOfMonth,
   format,
+  getDaysInMonth,
   isToday,
   isYesterday,
   parseISO,
@@ -37,9 +38,15 @@ export function daysLeftInMonth(d = new Date()) {
   return differenceInCalendarDays(endOfMonth(d), d) + 1;
 }
 
-export function nextOccurrence(dateYmd: string, cadence: RecurringRule["cadence"]): string {
+/**
+ * The occurrence after `dateYmd`. Monthly/yearly land on `anchorDay`, clamped to the month's
+ * length, so a bill due on the 31st goes 31 Jan → 28 Feb → 31 Mar instead of sticking at the 28th.
+ */
+export function nextOccurrence(dateYmd: string, cadence: RecurringRule["cadence"], anchorDay?: number | null): string {
   const d = parseISO(dateYmd);
-  const n = cadence === "weekly" ? addWeeks(d, 1) : cadence === "monthly" ? addMonths(d, 1) : addYears(d, 1);
+  if (cadence === "weekly") return ymd(addWeeks(d, 1));
+  const n = cadence === "monthly" ? addMonths(d, 1) : addYears(d, 1);
+  n.setDate(Math.min(anchorDay ?? d.getDate(), getDaysInMonth(n)));
   return ymd(n);
 }
 

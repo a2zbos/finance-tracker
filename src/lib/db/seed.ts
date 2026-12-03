@@ -1,6 +1,6 @@
 import { addMonths, format, subDays, subMonths } from "date-fns";
 import { db, getMeta, setMeta } from "./dexie";
-import { LOCAL_USER } from "./repo";
+import { LOCAL_USER, removeAll, save } from "./repo";
 import type {
   Account,
   BaseRow,
@@ -12,6 +12,8 @@ import type {
   RecurringRule,
   Transaction,
 } from "./types";
+import { TABLES } from "./types";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { deterministicId } from "@/lib/utils";
 import { rupees } from "@/lib/money";
 import { ymd } from "@/lib/dates";
@@ -146,13 +148,14 @@ export function buildSeed(today = new Date()) {
     account_id: bank,
     cadence: "monthly" as const,
     next_due: nextOn(day as number),
+    anchor_day: day as number,
     active: true,
     is_subscription: true,
     auto_log: true,
   }));
   recurring.push({
     ...base("rule:rent", at), name: "Rent", type: "expense", amount: rupees(16000), category_id: cat("Rent"), account_id: bank,
-    cadence: "monthly", next_due: nextOn(3), active: true, is_subscription: false, auto_log: false,
+    cadence: "monthly", next_due: nextOn(3), anchor_day: 3, active: true, is_subscription: false, auto_log: false,
   });
 
   const budgets: Budget[] = [
@@ -215,9 +218,28 @@ export async function ensureSeeded() {
   });
 }
 
-/** Wipe everything except default categories and a Cash + Bank account. */
-export async function startFresh() {
+/**
+ * Wipe everything except categories, leaving an empty Cash + Bank account.
+ * With sync on, clearing IndexedDB alone would be undone by the next pull, so rows are
+ * soft-deleted instead and the deletions sync like any other edit.
+ */
+export async function startFresh({ synced = isSupabaseConfigured } = {}) {
   const d = db();
+  if (synced) {
+    await removeAll(TABLES.filter((t) => t !== "categories"));
+    for (const kind of ["bank", "cash"] as const) {
+      await save("accounts", {
+        name: kind === "bank" ? "Bank" : "Cash",
+        kind,
+        opening_balance: 0,
+        color: kind === "bank" ? "#60a5fa" : "#a3e635",
+        icon: kind === "bank" ? "landmark" : "wallet",
+        archived: false,
+      });
+    }
+    await setMeta("demo", false);
+    return;
+  }
   const at = new Date().toISOString();
   await d.transaction("rw", d.tables, async () => {
     await Promise.all(d.tables.map((t) => t.clear()));

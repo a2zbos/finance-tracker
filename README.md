@@ -16,7 +16,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Motion · Lenis · v
 - **All reads come from IndexedDB**, so the UI is instant and works offline.
 - **Writes** go to IndexedDB plus an outbox. When Supabase is configured, the sync engine (`src/lib/sync/engine.ts`) pushes the outbox, pulls changes by `updated_at`, and listens on Supabase Realtime so the other device updates within about a second. Conflicts resolve as last-write-wins, which is safe for a single user.
 - **Money** is stored as integer paise and never as floats (`src/lib/money.ts`).
-- **Database schema**, row-level security, the derived balances view and the daily recurring-bill job live in `supabase/migrations/0001_init.sql`.
+- **Database schema**, row-level security, the derived balances view and the daily recurring-bill job live in `supabase/migrations/` (apply in order).
 
 ## Run locally
 
@@ -31,6 +31,6 @@ With no env vars set, the app runs in **local mode**. Data stays in the browser 
 
 ## Connecting Supabase (later)
 
-1. Create a Supabase project and run `supabase/migrations/0001_init.sql`.
+1. Create a Supabase project and run every file in `supabase/migrations/` in order (`0001_init.sql`, then `0002_recurring_anchor_day.sql`).
 2. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 3. Add the same vars on Vercel and deploy.

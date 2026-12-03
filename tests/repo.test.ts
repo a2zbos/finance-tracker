@@ -71,4 +71,18 @@ describe("repo (IndexedDB)", () => {
     expect(await db().categories.count()).toBe(19);
     expect((await db().accounts.toArray()).map((a) => a.opening_balance)).toEqual([0, 0]);
   });
+
+  it("start fresh with sync on soft-deletes everything (so the wipe syncs) and keeps categories", async () => {
+    await ensureSeeded();
+    const txnCount = await db().transactions.count();
+    await startFresh({ synced: true });
+    const txns = await db().transactions.toArray();
+    expect(txns).toHaveLength(txnCount); // tombstones, not hard deletes
+    expect(txns.every((t) => t.deleted_at !== null)).toBe(true);
+    expect((await db().categories.toArray()).every((c) => c.deleted_at === null)).toBe(true);
+    const liveAccounts = (await db().accounts.toArray()).filter((a) => a.deleted_at === null);
+    expect(liveAccounts.map((a) => a.name).sort()).toEqual(["Bank", "Cash"]);
+    const queued = new Set((await db().outbox.toArray()).map((e) => e.row_id));
+    expect(txns.every((t) => queued.has(t.id))).toBe(true);
+  });
 });

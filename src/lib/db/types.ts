@@ -86,6 +86,9 @@ export const recurringRule = baseRow.extend({
   account_id: z.string().uuid(),
   cadence: z.enum(cadences),
   next_due: z.string(), // yyyy-MM-dd
+  // Day of month the bill is really due (1–31). Keeps "the 31st" from drifting to the 28th after
+  // February. Null on rows from before this column existed: next_due's day is used instead.
+  anchor_day: z.number().int().min(1).max(31).nullable().default(null),
   active: z.boolean(),
   is_subscription: z.boolean(),
   auto_log: z.boolean(),

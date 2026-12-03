@@ -101,7 +101,7 @@ export function upcomingThisMonth(rules: RecurringRule[], today = new Date()) {
     let due = r.next_due;
     while (due <= end) {
       if (due >= t) total += r.amount;
-      due = nextOccurrence(due, r.cadence);
+      due = nextOccurrence(due, r.cadence, r.anchor_day);
     }
   }
   return total;
@@ -132,7 +132,7 @@ export function dueOccurrences(rule: RecurringRule, today = new Date()) {
   let guard = 0;
   while (due <= t && guard++ < 400) {
     out.push({ id: deterministicId(`${rule.id}:${due}`), date: due });
-    due = nextOccurrence(due, rule.cadence);
+    due = nextOccurrence(due, rule.cadence, rule.anchor_day);
   }
   return { occurrences: out, nextDue: due };
 }

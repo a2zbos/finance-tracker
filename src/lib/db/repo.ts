@@ -63,6 +63,21 @@ export async function remove(name: TableName, id: string) {
   notify();
 }
 
+/** Soft-delete every live row in these tables in one transaction, so the wipe syncs to other devices. */
+export async function removeAll(names: TableName[]) {
+  const now = nowIso();
+  const tables = names.map(table);
+  await db().transaction("rw", [...tables, db().outbox], async () => {
+    for (const [i, t] of tables.entries()) {
+      const rows = (await t.toArray()).filter((r) => r.deleted_at === null);
+      if (!rows.length) continue;
+      await t.bulkPut(rows.map((r) => ({ ...r, deleted_at: now, updated_at: now })));
+      await db().outbox.bulkAdd(rows.map((r) => ({ table: names[i], row_id: r.id, queued_at: now })));
+    }
+  });
+  notify();
+}
+
 /** Undo a soft delete. */
 export async function restore(name: TableName, id: string) {
   const t = table(name);

@@ -327,6 +327,8 @@ export function RuleSheet({ open, onOpenChange, rule }: { open: boolean; onOpenC
           account_id: accountId,
           cadence,
           next_due: nextDue,
+          // Picking a date sets the bill's day of month; leaving it alone keeps the original anchor.
+          anchor_day: rule && nextDue === rule.next_due ? rule.anchor_day : Number(nextDue.slice(8, 10)),
           active: rule?.active ?? true,
           is_subscription: isSub,
           auto_log: autoLog,
