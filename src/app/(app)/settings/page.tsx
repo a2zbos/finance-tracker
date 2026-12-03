@@ -8,19 +8,17 @@ import { ICON_NAMES, IconTile } from "@/components/icon";
 import { SWATCHES } from "@/components/forms";
 import { SyncPill } from "@/components/shell";
 import { Button, Card, CardTitle, Field, PageHeader, Segmented, Sheet, inputCls } from "@/components/ui";
-import { db, getMeta } from "@/lib/db/dexie";
+import { db, getMeta, resetLocalData } from "@/lib/db/dexie";
 import { remove, save } from "@/lib/db/repo";
 import { startFresh } from "@/lib/db/seed";
 import type { Category } from "@/lib/db/types";
 import { setTheme, useData, useOnOpen, useTheme } from "@/lib/hooks";
-import { useRouter } from "next/navigation";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
   const data = useData();
   const theme = useTheme();
-  const router = useRouter();
   const [demo, setDemo] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -86,8 +84,12 @@ export default function SettingsPage() {
                 variant="ghost"
                 size="sm"
                 onClick={async () => {
+                  const pending = await db().outbox.count();
+                  if (pending && !confirm(`${pending} change${pending === 1 ? " hasn't" : "s haven't"} synced yet and will be lost. Sign out anyway?`)) return;
                   await supabase()!.auth.signOut();
-                  router.replace("/login");
+                  // Don't leave this account's finances in the browser for the next person.
+                  await resetLocalData();
+                  location.replace("/login");
                 }}
               >
                 <LogOut className="size-4" /> Sign out

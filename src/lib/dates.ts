@@ -19,8 +19,11 @@ export function monthRange(d = new Date()) {
   return { start: startOfMonth(d), end: endOfMonth(d) };
 }
 
+/** Local-time yyyy-MM of a stored ISO timestamp. (The UTC prefix is wrong east of UTC: 1 Dec 02:00 IST is 30 Nov in UTC.) */
+export const monthOf = (iso: string) => ym(parseISO(iso));
+
 export function inMonth(iso: string, d = new Date()) {
-  return iso.slice(0, 7) === ym(d);
+  return monthOf(iso) === ym(d);
 }
 
 export function dayLabel(iso: string) {

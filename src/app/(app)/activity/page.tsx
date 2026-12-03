@@ -6,7 +6,7 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { TxnRow } from "@/components/txn-row";
 import { Card, Empty, Money, PageHeader, Segmented, Skeleton, inputCls } from "@/components/ui";
-import { dayLabel, ymd } from "@/lib/dates";
+import { dayLabel, monthOf, ymd } from "@/lib/dates";
 import type { Transaction } from "@/lib/db/types";
 import { useData } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export default function ActivityPage() {
 
   const months = useMemo(() => {
     const s = new Set<string>();
-    data?.transactions.forEach((t) => s.add(t.occurred_at.slice(0, 7)));
+    data?.transactions.forEach((t) => s.add(monthOf(t.occurred_at)));
     return [...s].sort().reverse();
   }, [data]);
 
@@ -41,7 +41,7 @@ export default function ActivityPage() {
       if (type !== "all" && t.type !== type) continue;
       if (cat !== "all" && t.category_id !== cat) continue;
       if (acc !== "all" && t.account_id !== acc && t.to_account_id !== acc) continue;
-      if (month !== "all" && !t.occurred_at.startsWith(month)) continue;
+      if (month !== "all" && monthOf(t.occurred_at) !== month) continue;
       if (query) {
         const c = t.category_id ? data.catById.get(t.category_id)?.name ?? "" : "";
         if (!`${t.note} ${c} ${t.tags.join(" ")}`.toLowerCase().includes(query)) continue;

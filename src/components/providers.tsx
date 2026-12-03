@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster, toast } from "sonner";
 import { AddSheet } from "./add-sheet";
 import { CommandPalette } from "./command-palette";
+import { getMeta, resetLocalData, setMeta } from "@/lib/db/dexie";
 import { ensureSeeded } from "@/lib/db/seed";
 import { catchUpRecurring } from "@/lib/recurring";
 import { syncEngine } from "@/lib/sync/engine";
@@ -31,6 +32,16 @@ export function Providers({ children }: { children: ReactNode }) {
           location.replace("/login");
           return;
         }
+        // A different account signed in on this browser: drop the previous account's rows.
+        // Otherwise they'd be shown to the wrong person and their pushes would fail RLS forever.
+        const owner = await getMeta<string>("owner");
+        if (owner && owner !== data.user.id) {
+          await resetLocalData();
+          await setMeta("owner", data.user.id);
+          location.reload();
+          return;
+        }
+        await setMeta("owner", data.user.id);
         setCurrentUser(data.user.id);
         syncEngine.start();
       } else {

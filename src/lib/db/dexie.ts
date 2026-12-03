@@ -66,6 +66,12 @@ export function setDb(instance: PaisaDB) {
   _db = instance;
 }
 
+/** Delete the whole local database (all tables, outbox and sync cursors). Next db() call starts empty. */
+export async function resetLocalData() {
+  await db().delete();
+  _db = null;
+}
+
 export async function getMeta<T>(key: string): Promise<T | undefined> {
   return (await db().meta.get(key))?.value as T | undefined;
 }
