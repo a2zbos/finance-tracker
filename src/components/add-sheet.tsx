@@ -4,7 +4,7 @@ import { Delete } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { format, subDays } from "date-fns";
+import { format, parseISO, subDays } from "date-fns";
 import { IconTile } from "./icon";
 import { Button, Segmented, Sheet, inputCls } from "./ui";
 import { remove, restore, save } from "@/lib/db/repo";
@@ -281,7 +281,7 @@ export function AddSheet() {
           >
             <option value={today}>Today</option>
             <option value={yesterday}>Yesterday</option>
-            <option value="custom">{date !== today && date !== yesterday ? format(new Date(date), "d MMM") : "Pick…"}</option>
+            <option value="custom">{date && date !== today && date !== yesterday ? format(parseISO(date), "d MMM") : "Pick…"}</option>
           </select>
           <input id="add-date" type="date" className="sr-only" tabIndex={-1} max={today} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </div>
